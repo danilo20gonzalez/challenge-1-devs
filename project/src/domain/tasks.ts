@@ -117,7 +117,7 @@ export function validateTaskUpdate(input: TaskUpdateInput): TaskUpdateValidation
 
 const ALLOWED_TRANSITIONS: Record<TaskStatus, TaskStatus[]> = {
   todo: ['doing'],
-  doing: [],
+  doing: ['done'],
   done: [],
 };
 
@@ -159,7 +159,7 @@ export function filterTasks(tasks: Task[], filters: TaskFilters = {}): Task[] {
   });
 }
 
-const PRIORITY_RANK: Record<Priority, number> = { high: 2, medium: 1, low: 0 };
+const PRIORITY_RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
 
 /** Return a new array ordered high -> medium -> low (stable). Does not mutate input. */
 export function sortByPriority(tasks: Task[]): Task[] {

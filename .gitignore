@@ -7,8 +7,8 @@ agent/.venv/
 agent/__pycache__/
 agent/*.pyc
 
-# Logs generados en runtime (se trackea la carpeta, no el contenido)
-logs/*.md
+# Logs generados en runtime
+# logs/*.md  # descomentar si no se quieren trackear las bitácoras de corridas
 
 # Node
 project/node_modules/

@@ -30,19 +30,15 @@ from claude_agent_sdk import (
     query,
 )
 
+AGENT_DIR = Path(__file__).parent
+PROJECT_DIR = AGENT_DIR.parent / "project"
+LOGS_DIR = AGENT_DIR.parent / "logs"
+
 load_dotenv(AGENT_DIR / ".env")
 
 # Forzar UTF-8 en consola Windows para evitar UnicodeEncodeError con caracteres especiales
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-
-# ---------------------------------------------------------------------------
-# Configuración
-# ---------------------------------------------------------------------------
-
-AGENT_DIR = Path(__file__).parent
-PROJECT_DIR = AGENT_DIR.parent / "project"
-LOGS_DIR = AGENT_DIR.parent / "logs"
 
 MAX_ITERATIONS = 5   # presupuesto: nunca más de 5 ciclos completos
 MAX_STALE = 2        # parar si la firma de error no cambia en K ciclos seguidos
@@ -188,6 +184,7 @@ RESTRICCIÓN CRÍTICA:
             options=ClaudeAgentOptions(
                 allowed_tools=["Read", "Edit", "Grep", "Glob", "Bash"],
                 permission_mode="bypassPermissions",
+                max_thinking_tokens=0,
                 hooks={
                     "PreToolUse": [
                         HookMatcher(matcher="Bash", hooks=[hook_guard_bash]),
