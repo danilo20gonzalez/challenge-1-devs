@@ -53,4 +53,13 @@ La bitácora incremental se escribe en `agent/bitacora.md` mientras el agente tr
 
 ## Artefactos generados
 
-- `bitacora.md` — registro incremental de razonamiento, firmas de error y resultados por iteración.
+Cada ejecución crea su propio archivo en `../logs/`:
+
+```
+logs/
+├── run_20260715_163000.md   ← corrida 1
+├── run_20260715_170500.md   ← corrida 2
+└── ...
+```
+
+Cada archivo contiene el registro completo: firma de errores, razonamiento del agente y resultado por iteración.

@@ -7,8 +7,8 @@ agent/.venv/
 agent/__pycache__/
 agent/*.pyc
 
-# Bitácora generada en runtime
-agent/bitacora.md
+# Logs generados en runtime (se trackea la carpeta, no el contenido)
+logs/*.md
 
 # Node
 project/node_modules/

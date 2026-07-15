@@ -36,11 +36,16 @@ load_dotenv()
 # Configuración
 # ---------------------------------------------------------------------------
 
-PROJECT_DIR = Path(__file__).parent.parent / "project"
-BITACORA_PATH = Path(__file__).parent / "bitacora.md"
+AGENT_DIR = Path(__file__).parent
+PROJECT_DIR = AGENT_DIR.parent / "project"
+LOGS_DIR = AGENT_DIR.parent / "logs"
 
 MAX_ITERATIONS = 5   # presupuesto: nunca más de 5 ciclos completos
 MAX_STALE = 2        # parar si la firma de error no cambia en K ciclos seguidos
+
+# Cada ejecución genera su propio archivo: logs/run_YYYYMMDD_HHMMSS.md
+_RUN_TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M%S")
+LOG_PATH = LOGS_DIR / f"run_{_RUN_TIMESTAMP}.md"
 
 # ---------------------------------------------------------------------------
 # Utilidades
@@ -75,11 +80,11 @@ def error_signature(output: str) -> str:
 
 
 def log(msg: str) -> None:
-    """Escribe en consola y en bitácora de forma incremental (no al final)."""
+    """Escribe en consola y en el log de la corrida actual de forma incremental."""
     ts = datetime.now().strftime("%H:%M:%S")
     line = f"[{ts}] {msg}"
     print(line, flush=True)
-    with open(BITACORA_PATH, "a", encoding="utf-8") as fh:
+    with open(LOG_PATH, "a", encoding="utf-8") as fh:
         fh.write(line + "\n")
 
 
@@ -196,11 +201,12 @@ RESTRICCIÓN CRÍTICA:
 
 
 async def main() -> int:
-    # Inicializar bitácora (limpia al comienzo de cada ejecución)
-    BITACORA_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with open(BITACORA_PATH, "w", encoding="utf-8") as fh:
+    # Crear logs/ en raíz del repo e inicializar archivo de esta corrida
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
+    with open(LOG_PATH, "w", encoding="utf-8") as fh:
         fh.write(
             f"# Bitácora — Agente Auto-reparable\n\n"
+            f"Corrida: {_RUN_TIMESTAMP}\n"
             f"Inicio: {datetime.now().isoformat()}\n"
             f"Proyecto: {PROJECT_DIR}\n"
             f"Presupuesto: {MAX_ITERATIONS} iteraciones máx | "
@@ -259,6 +265,7 @@ async def main() -> int:
             log(f"\n{'=' * 60}")
             log(f"VERDE alcanzado en iteración {iteration}.")
             log("Todos los tests pasan. Agente completado con éxito.")
+            log(f"Log guardado en: {LOG_PATH}")
             log(f"{'=' * 60}")
             return 0
 
@@ -267,6 +274,7 @@ async def main() -> int:
     log(f"\n{'=' * 60}")
     log(f"PRESUPUESTO AGOTADO ({MAX_ITERATIONS} iteraciones).")
     log("El agente no alcanzó el verde dentro del límite.")
+    log(f"Log guardado en: {LOG_PATH}")
     log(f"{'=' * 60}")
     return 1
 
