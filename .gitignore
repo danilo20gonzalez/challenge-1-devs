@@ -1,0 +1,16 @@
+# Secretos — nunca en el repo
+.env
+agent/.env
+
+# Python
+agent/.venv/
+agent/__pycache__/
+agent/*.pyc
+
+# Bitácora generada en runtime
+agent/bitacora.md
+
+# Node
+project/node_modules/
+project/dist/
+project/data/
