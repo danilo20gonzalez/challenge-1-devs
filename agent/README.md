@@ -25,8 +25,18 @@ pip install -r requirements.txt
 
 # 3. Configurar token (nunca en el repo)
 cp .env.example .env
-# Editar .env con CLAUDE_CODE_OAUTH_TOKEN o ANTHROPIC_API_KEY
+# Elegir una opción en .env (ver abajo)
 ```
+
+### Autenticación
+
+| Opción | Variables | Cuándo usarla |
+|--------|-----------|---------------|
+| OAuth (recomendado) | `CLAUDE_CODE_OAUTH_TOKEN` | Token generado con `claude setup-token` |
+| API key Anthropic | `ANTHROPIC_API_KEY` | Cuenta directa de Anthropic |
+| Gateway FIT | `ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL` | Gateway interno de FIT (sin límite de sesión) |
+
+Con el gateway FIT se probó exitosamente con `fit-monster-qwen-coder` (Qwen 3 Coder 30B).
 
 ## Ejecución headless
 
@@ -34,7 +44,7 @@ cp .env.example .env
 python agent.py
 ```
 
-La bitácora incremental se escribe en `agent/bitacora.md` mientras el agente trabaja.
+La bitácora incremental de cada corrida se escribe en `logs/run_YYYYMMDD_HHMMSS.md` mientras el agente trabaja.
 
 ## Salvaguardas (en código)
 
