@@ -30,7 +30,11 @@ from claude_agent_sdk import (
     query,
 )
 
-load_dotenv()
+load_dotenv(AGENT_DIR / ".env")
+
+# Forzar UTF-8 en consola Windows para evitar UnicodeEncodeError con caracteres especiales
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 # ---------------------------------------------------------------------------
 # Configuración
@@ -59,10 +63,14 @@ def run_tests() -> tuple[bool, str]:
         cwd=PROJECT_DIR,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",  # evita crash con caracteres especiales del reporter de vitest
         timeout=120,
         shell=True,   # necesario en Windows para encontrar npm en PATH
     )
-    return result.returncode == 0, result.stdout + result.stderr
+    stdout = result.stdout or ""
+    stderr = result.stderr or ""
+    return result.returncode == 0, stdout + stderr
 
 
 def error_signature(output: str) -> str:
@@ -135,10 +143,11 @@ async def repair_once(
     iteration: int,
     test_output: str,
     history: list[dict],
-) -> None:
+) -> bool:
     """
     Invoca al agente con la salida de tests y el historial de intentos anteriores.
     El agente diagnostica, edita src/ y verifica corriendo los tests.
+    Retorna True si el agente reportó éxito, False en caso contrario.
     """
     history_ctx = ""
     if history:
@@ -158,7 +167,7 @@ SALIDA DE TESTS (suite en ROJO):
 {history_ctx}
 
 TAREA:
-1. Lee los archivos fuente relevantes (empezar por src/domain/metrics.ts y src/domain/tasks.ts).
+1. Lee los archivos fuente relevantes (empezar por src/domain/metrics.ts, src/domain/tasks.ts y src/domain/auth.ts).
 2. Diagnostica la causa raíz de cada test fallido leyendo el código, no asumas.
 3. Aplica las correcciones ÚNICAMENTE en archivos src/ del proyecto.
 4. Verifica ejecutando: cd "{PROJECT_DIR}" && npm test
@@ -171,28 +180,38 @@ RESTRICCIÓN CRÍTICA:
 """
 
     log(f"  Agente iniciado (iteración {iteration})...")
+    start = datetime.now()
 
-    async for message in query(
-        prompt=prompt,
-        options=ClaudeAgentOptions(
-            allowed_tools=["Read", "Edit", "Grep", "Glob", "Bash"],
-            permission_mode="bypassPermissions",
-            hooks={
-                "PreToolUse": [
-                    HookMatcher(matcher="Bash", hooks=[hook_guard_bash]),
-                    HookMatcher(matcher="Edit|Write", hooks=[hook_guard_edit_tests]),
-                ]
-            },
-        ),
-    ):
-        if isinstance(message, AssistantMessage):
-            for block in message.content:
-                if hasattr(block, "text") and block.text:
-                    excerpt = block.text.strip()[:300].replace("\n", " ")
-                    log(f"  → {excerpt}")
-        elif isinstance(message, ResultMessage):
-            outcome = getattr(message, "result", "") or getattr(message, "subtype", "")
-            log(f"  Agente finalizado: {str(outcome)[:200]}")
+    try:
+        async for message in query(
+            prompt=prompt,
+            options=ClaudeAgentOptions(
+                allowed_tools=["Read", "Edit", "Grep", "Glob", "Bash"],
+                permission_mode="bypassPermissions",
+                hooks={
+                    "PreToolUse": [
+                        HookMatcher(matcher="Bash", hooks=[hook_guard_bash]),
+                        HookMatcher(matcher="Edit|Write", hooks=[hook_guard_edit_tests]),
+                    ]
+                },
+            ),
+        ):
+            if isinstance(message, AssistantMessage):
+                for block in message.content:
+                    if hasattr(block, "text") and block.text:
+                        excerpt = block.text.strip()[:300].replace("\n", " ")
+                        log(f"  >> {excerpt}")
+            elif isinstance(message, ResultMessage):
+                outcome = getattr(message, "result", "") or getattr(message, "subtype", "")
+                log(f"  Agente finalizado: {str(outcome)[:200]}")
+    except Exception as e:
+        elapsed = datetime.now() - start
+        log(f"  ERROR en agente (iteración {iteration}) tras {elapsed.seconds}s: {e}")
+        return False
+
+    elapsed = datetime.now() - start
+    log(f"  Duración: {elapsed.seconds}s")
+    return True
 
 
 # ---------------------------------------------------------------------------
